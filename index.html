@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Prontuario Agente - Patenti Estere</title>
+    
+    <!-- PWA Manifest & Meta Tags -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#1e40af">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Patenti Estere">
+    <link rel="apple-touch-icon" href="./icons/icon-192x192.png">
+
+    <!-- Styles and Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .step { display: none; }
+        .step.active { display: block; }
+
+        .info-modal {
+            opacity: 0;
+            transition: opacity 0.3s ease-out;
+            pointer-events: none;
+        }
+        .info-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        @keyframes slideInUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .step.active, .result-card {
+            animation: slideInUp 0.4s ease-out forwards;
+        }
+
+        .info-icon {
+            display: inline-block;
+            width: 1.25rem;
+            height: 1.25rem;
+            line-height: 1.25rem;
+            text-align: center;
+            border-radius: 50%;
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-weight: bold;
+            font-style: italic;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            vertical-align: middle;
+            margin-left: 8px;
+        }
+        .info-icon:hover {
+            background-color: #bfdbfe;
+        }
+        
+        .info-modal.active > div {
+             transition: transform 0.3s ease-out;
+             transform: scale(1);
+        }
+         .info-modal > div {
+             transform: scale(0.95);
+        }
+
+        /* Stili per la scritta "Powered By" */
+        #powered-by-box {
+            position: fixed;
+            top: 8px;
+            left: 8px;
+            z-index: 100;
+            pointer-events: none;
+            background: transparent;
+            border: none;
+        }
+
+        #powered-by-box span {
+            font-size: 8px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #ff00de, #de00ff, #8b00ff, #0041ff, #00b8ff, #00fff2, #00ff8b, #deff00, #ff8b00, #ff0000, #ff00de);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: gradient-move 5s linear infinite, pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes gradient-move {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+
+    <div id="powered-by-box">
+        <span>Powered By Michele Rosati</span>
+    </div>
+
+    <div id="app-container" class="w-full max-w-lg bg-white rounded-xl shadow-2xl p-6 md:p-8 space-y-6 mx-4 my-8">
+        
+        <div class="text-center border-b pb-4">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Verifica Patente Estera</h1>
+            <p class="text-gray-500 mt-1">Guida alla contestazione Art. 135-136 & 180 CdS</p>
+        </div>
+
+        <div id="steps-container" class="space-y-8">
+
+            <div id="step-1" class="step active text-center">
+                <p class="text-gray-700 mb-6">Questa procedura ti guiderà nella verifica dei documenti di guida per conducenti con patente estera.</p>
+                <button data-action="start" class="w-full bg-blue-700 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 transition duration-300 transform hover:scale-105">
+                    Inizia Verifica
+                </button>
+            </div>
+
+            <div id="step-2" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4">Quale documento esibisce il conducente?</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-document-type" data-value="original" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Patente in originale</button>
+                    <button data-action="set-document-type" data-value="photocopy" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Fotocopia / Dichiarazione Consolare</button>
+                    <button data-action="set-document-type" data-value="report" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Denuncia di Smarrimento/Furto</button>
+                </div>
+            </div>
+
+            <div id="step-2b-permit" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4">La denuncia è accompagnata da un permesso provvisorio di guida?</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-provisional-permit" data-value="true" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Sì, rilasciato da autorità italiane</button>
+                    <button data-action="set-provisional-permit" data-value="false" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">No, non è presente</button>
+                </div>
+            </div>
+
+            <div id="step-3" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4 flex items-center">Il conducente è residente in Italia?<span class="info-icon" data-info="residenza">i</span></h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-residence" data-value="true" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Sì, è residente</button>
+                    <button data-action="set-residence" data-value="false" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">No (Turista / Visitatore)</button>
+                </div>
+            </div>
+            
+            <div id="step-4" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4">Da quanto tempo ha acquisito la residenza?</h2>
+                 <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-residence-duration" data-value="less-than-1-year" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Da meno di 1 anno</button>
+                    <button data-action="set-residence-duration" data-value="more-than-1-year" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Da più di 1 anno</button>
+                </div>
+            </div>
+
+            <div id="step-5" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4 flex items-center">La patente è stata rilasciata da uno stato UE/SEE o Extra UE?<span class="info-icon" data-info="convertibility">i</span></h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-license-origin" data-value="eu" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Sì, stato UE / SEE</button>
+                    <button data-action="set-license-origin" data-value="non-eu" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">No, stato Extra UE</button>
+                </div>
+            </div>
+            
+            <div id="step-6" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4">La patente UE / SEE è in corso di validità?</h2>
+                 <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-validity" data-value="true" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Sì, è valida</button>
+                    <button data-action="set-validity" data-value="false" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">No, è scaduta</button>
+                </div>
+            </div>
+            
+            <div id="step-7-non-eu-validity" class="step">
+                <h2 class="font-semibold text-lg text-gray-700 mb-4">La patente nazionale Extra-UE è in corso di validità?</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-non-eu-validity" data-value="true" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Sì, è valida</button>
+                    <button data-action="set-non-eu-validity" data-value="false" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">No, è scaduta</button>
+                </div>
+            </div>
+
+            <div id="step-8" class="step">
+                 <h2 class="font-semibold text-lg text-gray-700 mb-4 flex items-center">Possiede un Permesso Internazionale o traduzione?<span class="info-icon" data-info="pig">i</span></h2>
+                 <div class="grid grid-cols-1 gap-4">
+                    <button data-action="set-extra-docs" data-value="true" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">Sì, li possiede ed entrambi sono validi</button>
+                    <button data-action="set-extra-docs" data-value="false" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-blue-200 transition">No, o non sono validi</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="result-container" class="hidden"></div>
+
+        <div id="footer-container" class="pt-4 border-t text-center">
+             <button id="reset-button" class="hidden text-blue-600 hover:text-blue-800 text-sm font-semibold">Nuova Verifica</button>
+        </div>
+
+    </div>
+    
+    <div id="info-modal" class="info-modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md relative p-6">
+            <h3 id="info-modal-title" class="text-xl font-bold text-gray-800 mb-4"></h3>
+            <div id="info-modal-content" class="text-sm text-gray-600 space-y-2"></div>
+            <button id="close-modal-btn" class="mt-6 w-full bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition">Chiudi</button>
+        </div>
+    </div>
+
+
+    <script>
+    // Registra il service worker
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./service-worker.js').catch(err => console.log('Registrazione Service Worker fallita:', err));
+        });
+    }
+
+    const appContainer = document.getElementById('app-container');
+    const stepsContainer = document.getElementById('steps-container');
+    const resultContainer = document.getElementById('result-container');
+    const resetButton = document.getElementById('reset-button');
+    const allSteps = document.querySelectorAll('.step');
+    const infoModal = document.getElementById('info-modal');
+    const infoModalTitle = document.getElementById('info-modal-title');
+    const infoModalContent = document.getElementById('info-modal-content');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    
+    let state = {};
+
+    const INFO_CONTENT = {
+        'residenza': {
+            title: 'Residenza Anagrafica',
+            content: `Si intende la residenza anagrafica, ovvero l'iscrizione nel registro della popolazione residente di un comune italiano. La prova della residenza è data dal certificato anagrafico o dalla carta d'identità.`
+        },
+        'pig': {
+            title: 'Permesso Internazionale / Traduzione',
+            content: `Il <b>Permesso Internazionale di Guida (PIG)</b> deve essere conforme al modello di <b>Ginevra 1949</b> (validità 1 anno) o <b>Vienna 1968</b> (validità 3 anni), e sempre nei limiti di validità della patente nazionale.<br>La <b>traduzione giurata</b> (o asseverata) deve essere effettuata da un traduttore ufficiale.`
+        },
+        'convertibility': {
+            title: 'Convertibilità Patenti Extra UE',
+            content: `Un conducente con patente Extra UE residente in Italia può guidare con il documento estero per 1 anno. Successivamente, deve convertire la patente. La conversione è possibile solo se esiste un <b>accordo di reciprocità</b> tra l'Italia e lo Stato che ha rilasciato la patente.<br><br><b>Principali Stati con accordi:</b> Albania, Algeria, Argentina, Brasile, Corea del Sud, Filippine, Giappone, Libano, Macedonia, Marocco, Moldova, Principato di Monaco, Regno Unito, Rep. San Marino, Svizzera, Taiwan, Tunisia, Turchia, Ucraina.<br><small><i>Nota: La lista può variare. Verificare sempre le fonti ufficiali del Ministero dei Trasporti.</i></small>`
+        },
+        'procedura-cautelare': {
+            title: 'Basi Giuridiche del Divieto di Proseguire',
+            content: `Questa è una <b>misura cautelare</b> a tutela della sicurezza stradale, fondata su più principi:<br><br><b>1. Principio di Sicurezza (Art. 1 CdS):</b> L'agente ha il dovere di prevenire pericoli. Non potendo accertare l'abilitazione alla guida, consentire la prosecuzione sarebbe un rischio.<br><br><b>2. Sospetto di Guida Senza Patente (Art. 116 CdS):</b> La mancata esibizione dell'originale crea il fondato sospetto di una violazione più grave, che prevede il <b>fermo amministrativo del veicolo</b>.<br><br><b>3. Azione Cautelare:</b> L'agente interrompe la guida per impedire la continuazione di una condotta potenzialmente illecita, in attesa della verifica del documento.`
+        }
+    };
+
+    const VIOLATIONS = {
+        'OK_PERMESSO_PROVVISORIO': {
+            type: 'ok',
+            title: 'Nessuna violazione',
+            details: 'Il conducente esibisce denuncia e permesso provvisorio di guida.',
+            note_operative_strada: '1. Verificare la validità del permesso provvisorio e del documento di identità.<br>2. Se i documenti sono validi, il conducente può proseguire la marcia.',
+            note_operative_ufficio: 'Nessuna attività successiva richiesta.'
+        },
+        'ART_180_PHOTOCOPY': {
+            type: 'error', 
+            title: 'Art. 180 c. 1-7',
+            description: 'Guida con fotocopia / dichiarazione consolare.<span class="info-icon" data-info="procedura-cautelare">i</span>',
+            sanzione_amm: 'da € 42 a € 173 (PMR € 42)',
+            sanzione_acc: 'Invito a presentare il documento originale.',
+            spv_text: 'Circolava alla guida omettendo di avere con sé la patente in originale, esibendo una fotocopia [o dichiarazione consolare].',
+            note_operative_strada: '1. Contestare la violazione.<br>2. <b>Impedire al conducente di proseguire la marcia</b>.<br>3. Affidare il veicolo a persona idonea o disporne la rimozione.<br>4. Redigere verbale di contestazione intimando la presentazione del documento originale.',
+            note_operative_ufficio: 'Attendere il termine per la presentazione. Se il conducente si presenta: verificare validità del documento e posizione sulla residenza (potrebbero emergere altre violazioni). Se non si presenta: redigere verbale per Art. 180 c. 8.'
+        },
+        'ART_180_REPORT': {
+            type: 'error', 
+            title: 'Art. 180 c. 1-7',
+            description: 'Guida con denuncia senza permesso provvisorio.<span class="info-icon" data-info="procedura-cautelare">i</span>',
+            sanzione_amm: 'da € 42 a € 173 (PMR € 42)',
+            sanzione_acc: 'Invito a presentare il duplicato della patente.',
+            spv_text: 'Circolava alla guida omettendo di avere con sé la patente in originale, esibendo denuncia non accompagnata da permesso provvisorio.',
+            note_operative_strada: '1. Contestare la violazione.<br>2. In assenza del permesso provvisorio (caso tipico per patenti estere), <b>impedire al conducente di proseguire la marcia</b>.<br>3. Affidare il veicolo a persona idonea o disporne la rimozione.<br>4. Redigere verbale di contestazione intimando la presentazione del duplicato.',
+            note_operative_ufficio: 'Attendere il termine per la presentazione. Se non si presenta: redigere verbale per Art. 180 c. 8.'
+        },
+        'OK_NON_RESIDENT_EU': { type: 'ok', title: 'Nessuna violazione', details: 'Il conducente non residente con patente UE/SEE valida può circolare.' },
+        'OK_RESIDENT_LESS_1Y_EU': { type: 'ok', title: 'Nessuna violazione', details: 'Il conducente residente da meno di 1 anno con patente UE/SEE valida può circolare.' },
+        'OK_RESIDENT_MORE_1Y_EU': { type: 'info', title: 'Nessuna violazione (con obbligo)', details: 'La patente UE/SEE è valida. Se residente da oltre 2 anni, scatta l\'obbligo amministrativo di conversione/riconoscimento, ma non vi è sanzione per la guida finché la patente è in corso di validità.', spv_text: 'Nessuna violazione da contestare.'},
+        'OK_NON_RESIDENT_NON_EU': { type: 'ok', title: 'Nessuna violazione', details: 'Il conducente non residente con patente extra-UE e P.I.G./traduzione validi può circolare per max 1 anno dall\'ingresso in Italia.' },
+        'OK_RESIDENT_LESS_1Y_NON_EU': { type: 'ok', title: 'Nessuna violazione', details: 'Il conducente residente da meno di 1 anno con patente extra-UE e P.I.G./traduzione validi può circolare fino al compimento di 1 anno di residenza.'},
+        '126_C11_ANALOGIA': { type: 'error', title: 'Art. 126 c. 11 (per analogia)', description: 'Guida con patente UE/SEE scaduta (conducente non residente).', sanzione_amm: 'da € 158 a € 638', sanzione_acc: 'Ritiro della patente.', spv_text: 'Circolava con patente di guida comunitaria (UE/SEE) scaduta di validità.', note_operative_strada: '1. Contestare la violazione.<br>2. <b>Ritirare la patente scaduta</b> e rilasciare verbale di ritiro.<br>3. <b>Impedire al conducente di proseguire la marcia</b>.<br>4. Affidare il veicolo a persona idonea o disporne la rimozione.', note_operative_ufficio: 'Trasmettere la patente ritirata e copia atti alla Prefettura - U.T.G. del luogo della violazione entro 5 giorni.' },
+        '136_TER_C3': { type: 'error', title: 'Art. 136-ter c. 3', description: 'Guida con patente UE/SEE scaduta (conducente residente).', sanzione_amm: 'da € 158 a € 638', sanzione_acc: 'Ritiro della patente.', spv_text: 'Quale residente in Italia, circolava con patente comunitaria (UE/SEE) scaduta.', note_operative_strada: '1. Contestare la violazione.<br>2. <b>Ritirare la patente scaduta</b> e rilasciare verbale di ritiro.<br>3. <b>Impedire al conducente di proseguire la marcia</b>.<br>4. Affidare il veicolo a persona idonea o disporne la rimozione.', note_operative_ufficio: 'Trasmettere la patente ritirata e copia atti alla Prefettura - U.T.G. del luogo della violazione entro 5 giorni.' },
+        '135_C7': { type: 'error', title: 'Art. 135 c. 7', description: 'Guida con patente extra-UE non più in corso di validità.', sanzione_amm: 'da € 158 a € 638', sanzione_acc: 'Ritiro della patente.', spv_text: 'Circolava con patente di guida extra-comunitaria non più in corso di validità.', note_operative_strada: '1. Contestare la violazione.<br>2. <b>Ritirare la patente scaduta</b> e rilasciare verbale di ritiro.<br>3. <b>Impedire al conducente di proseguire la marcia</b>.<br>4. Affidare il veicolo a persona idonea o disporne la rimozione.', note_operative_ufficio: 'Trasmettere la patente ritirata e copia atti alla Prefettura - U.T.G. del luogo della violazione entro 5 giorni.' },
+        '135_C8': { type: 'error', title: 'Art. 135 c. 8', description: 'Guida con patente extra-UE senza P.I.G. o traduzione.', sanzione_amm: 'da € 71 a € 286', sanzione_acc: 'Nessuna.', spv_text: 'Circolava munito di patente extra-comunitaria sprovvisto del permesso internazionale di guida (o traduzione ufficiale).', note_operative_strada: 'Contestare la violazione. Poiché la patente nazionale è valida, il conducente può proseguire la marcia.', note_operative_ufficio: 'Nessuna attività successiva particolare.'},
+        '135_C11': { type: 'error', title: 'Art. 135 c. 11', description: 'Residente da oltre 1 anno con patente extra-UE.', sanzione_amm: 'da € 5.100 a € 30.599 (ex art. 116 c. 15). <small><i>Importo sogg. ad aggiornamento biennale.</i></small>', sanzione_acc: 'Ritiro patente estera e Fermo Amministrativo del veicolo per 3 mesi.', spv_text: 'Titolare di patente extra-comunitaria, residente in Italia da oltre un anno, circolava omettendo di convertire la suddetta patente.', note_operative_strada: '1. Contestare la violazione.<br>2. <b>Ritirare la patente estera</b>.<br>3. Procedere al <b>Fermo Amministrativo del veicolo per 3 mesi</b>.<br>4. Redigere verbale di contestazione, verbale di ritiro patente e verbale di fermo.<br>5. Affidare il veicolo al custode acquirente.', note_operative_ufficio: 'Trasmettere patente e atti alla Prefettura - U.T.G. del luogo della violazione. Gestire la procedura del fermo amministrativo.' }
+    };
+    
+    function resetApp() {
+        state = {};
+        resultContainer.innerHTML = '';
+        resultContainer.classList.add('hidden');
+        stepsContainer.classList.remove('hidden');
+        resetButton.classList.add('hidden');
+        showStep('step-1');
+    }
+
+    function showStep(stepId) {
+        allSteps.forEach(step => step.classList.remove('active'));
+        const nextStep = document.getElementById(stepId);
+        if (nextStep) nextStep.classList.add('active');
+    }
+    
+    function displayResult(resultKey) {
+        const result = VIOLATIONS[resultKey];
+        if (!result) return;
+        
+        stepsContainer.classList.add('hidden');
+        resultContainer.classList.remove('hidden');
+        resetButton.classList.remove('hidden');
+
+        const colors = {
+            ok: { bg: 'bg-green-50', text: 'text-green-800', border: 'border-green-300' },
+            info: { bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-300' },
+            error: { bg: 'bg-red-50', text: 'text-red-800', border: 'border-red-300' }
+        };
+        const c = colors[result.type] || colors.info;
+
+        resultContainer.innerHTML = `
+            <div class="result-card border-l-4 ${c.border} ${c.bg} p-4 rounded-lg shadow-md">
+                <h2 class="font-bold text-xl ${c.text} mb-2">${result.title}</h2>
+                <p class="text-sm text-gray-700 font-medium mb-3">${result.description || result.details}</p>
+                ${result.sanzione_amm ? `<div class="mt-4"><h3 class="font-semibold text-gray-600">Sanzione Amministrativa:</h3><p class="text-gray-800">${result.sanzione_amm}</p></div>` : ''}
+                ${result.sanzione_acc ? `<div class="mt-2"><h3 class="font-semibold text-gray-600">Sanzione Accessoria:</h3><p class="text-gray-800">${result.sanzione_acc}</p></div>` : ''}
+                
+                <div class="mt-4 pt-4 border-t border-dashed ${c.border} space-y-4">
+                    ${result.spv_text ? `<div><h3 class="font-semibold text-gray-600">Dicitura per S.P.V.:</h3><p class="text-gray-800 text-sm italic">"${result.spv_text}"</p></div>` : ''}
+                    ${result.note_operative_strada ? `<div><h3 class="font-semibold text-gray-600">Procedura su Strada:</h3><p class="text-gray-800 text-sm">${result.note_operative_strada}</p></div>` : ''}
+                    ${result.note_operative_ufficio ? `<div><h3 class="font-semibold text-gray-600">Attività d'Ufficio:</h3><p class="text-gray-800 text-sm">${result.note_operative_ufficio}</p></div>` : ''}
+                </div>
+            </div>`;
+    }
+
+    function evaluateState() {
+        const { isResident, residenceDuration, licenseOrigin, isValid, hasExtraDocs } = state;
+        
+        if (!isResident) {
+            if (licenseOrigin === 'eu') displayResult(isValid ? 'OK_NON_RESIDENT_EU' : '126_C11_ANALOGIA');
+            else if (licenseOrigin === 'non-eu') displayResult(hasExtraDocs ? 'OK_NON_RESIDENT_NON_EU' : '135_C8');
+        } else {
+            if (residenceDuration === 'less-than-1-year') {
+                if (licenseOrigin === 'eu') displayResult(isValid ? 'OK_RESIDENT_LESS_1Y_EU' : '136_TER_C3');
+                else if (licenseOrigin === 'non-eu') displayResult(hasExtraDocs ? 'OK_RESIDENT_LESS_1Y_NON_EU' : '135_C8');
+            } else if (residenceDuration === 'more-than-1-year') {
+                if (licenseOrigin === 'eu') displayResult(isValid ? 'OK_RESIDENT_MORE_1Y_EU' : '136_TER_C3');
+                else if (licenseOrigin === 'non-eu') displayResult('135_C11');
+            }
+        }
+    }
+    
+    function showInfoModal(infoKey) {
+        if (!infoKey || !INFO_CONTENT[infoKey]) return;
+        const info = INFO_CONTENT[infoKey];
+        infoModalTitle.textContent = info.title;
+        infoModalContent.innerHTML = info.content;
+        infoModal.style.display = 'flex';
+        requestAnimationFrame(() => { infoModal.classList.add('active'); });
+    }
+
+    function hideInfoModal() {
+        infoModal.classList.remove('active');
+        setTimeout(() => { infoModal.style.display = 'none'; }, 300); 
+    }
+
+    appContainer.addEventListener('click', (e) => {
+        const button = e.target.closest('button[data-action]');
+        const infoIcon = e.target.closest('.info-icon[data-info]');
+
+        if (button) {
+            const { action, value } = button.dataset;
+            switch (action) {
+                case 'start': showStep('step-2'); break;
+                case 'set-document-type':
+                    if (value === 'original') showStep('step-3');
+                    else if (value === 'photocopy') displayResult('ART_180_PHOTOCOPY');
+                    else if (value === 'report') showStep('step-2b-permit');
+                    break;
+                case 'set-provisional-permit':
+                    if (value === 'true') displayResult('OK_PERMESSO_PROVVISORIO');
+                    else displayResult('ART_180_REPORT');
+                    break;
+                case 'set-residence':
+                    state.isResident = (value === 'true');
+                    showStep(state.isResident ? 'step-4' : 'step-5');
+                    break;
+                case 'set-residence-duration':
+                    state.residenceDuration = value;
+                    showStep('step-5');
+                    break;
+                case 'set-license-origin':
+                    state.licenseOrigin = value;
+                    if (value === 'eu') showStep('step-6');
+                    else if (state.residenceDuration === 'more-than-1-year') evaluateState();
+                    else showStep('step-7-non-eu-validity');
+                    break;
+                case 'set-validity': // EU validity
+                    state.isValid = (value === 'true');
+                    evaluateState();
+                    break;
+                case 'set-non-eu-validity':
+                    if (value === 'true') {
+                        state.isValid = true;
+                        showStep('step-8');
+                    } else {
+                        displayResult('135_C7');
+                    }
+                    break;
+                case 'set-extra-docs':
+                    state.hasExtraDocs = (value === 'true');
+                    evaluateState();
+                    break;
+            }
+        } else if (infoIcon) {
+            showInfoModal(infoIcon.dataset.info);
+        }
+    });
+
+    closeModalBtn.addEventListener('click', hideInfoModal);
+    infoModal.addEventListener('click', (e) => { if (e.target === infoModal) hideInfoModal(); });
+    resetButton.addEventListener('click', resetApp);
+    document.addEventListener('DOMContentLoaded', () => { resetApp(); });
+    </script>
+</body>
+</html>
+
